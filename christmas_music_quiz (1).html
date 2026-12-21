@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guess the Christmas Song!</title>
+<style>
+:root{--ink:#243047;--muted:#667085;--red:#c94c58;--green:#28765d;--cream:#fffaf2;--gold:#e5b85c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:radial-gradient(circle at 15% 10%,#fce8e7,transparent 28%),radial-gradient(circle at 90% 15%,#e0f1e9,transparent 30%),linear-gradient(135deg,#f8f4ec,#eaf3ef);display:grid;place-items:center;padding:22px}
+.wrap{width:min(760px,100%);background:rgba(255,255,255,.96);border:1px solid #eadfce;border-radius:26px;padding:clamp(20px,5vw,40px);box-shadow:0 18px 55px #30443618}
+.top{text-align:center}.tag{display:inline-block;background:#e8f3ed;color:var(--green);font-weight:700;font-size:12px;letter-spacing:1.5px;padding:8px 13px;border-radius:99px}.top h1{font-family:Georgia,serif;font-size:clamp(30px,6vw,48px);margin:14px 0 8px;color:#a83d4b}.top p{color:var(--muted);margin:0 0 18px;line-height:1.5}.decor{font-size:25px;letter-spacing:8px;margin-bottom:12px}
+.progress{height:8px;background:#f0ece5;border-radius:99px;overflow:hidden;margin:22px 0 8px}.bar{height:100%;width:0;background:linear-gradient(90deg,#c94c58,#e5b85c);transition:width .25s}.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:700}
+.card{background:var(--cream);border:1px solid #f0e5d4;border-radius:20px;padding:clamp(16px,4vw,25px);margin-top:22px;text-align:center}.round{font-size:13px;font-weight:700;color:var(--green);letter-spacing:1px}.card h2{font-family:Georgia,serif;font-size:26px;margin:10px 0}.card p{color:var(--muted);margin:0 0 16px;line-height:1.5}.soundbox{width:100%;max-width:560px;min-height:100px;margin:14px auto 4px;background:#fff;border:1px solid #e8e2d9;border-radius:16px;display:grid;place-items:center;padding:18px}.soundicon{font-size:30px;margin-bottom:7px}.soundstatus{font-size:14px;color:var(--muted);line-height:1.45}.play{border:0;border-radius:99px;background:var(--green);color:white;font-size:16px;font-weight:700;padding:14px 25px;cursor:pointer;box-shadow:0 5px 0 #19513e;margin-top:8px}.play:active{transform:translateY(3px);box-shadow:0 2px 0 #19513e}.play:disabled{opacity:.55;cursor:wait;box-shadow:none}.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}.choice{background:white;border:2px solid #e8e2d9;border-radius:14px;padding:15px 12px;font-size:16px;font-weight:700;color:var(--ink);cursor:pointer;min-height:60px}.choice:hover{border-color:var(--gold);background:#fffdf7}.choice:disabled{cursor:default;opacity:1}.choice.correct{border-color:#3c9b73;background:#e9f7ef;color:#216747}.choice.wrong{border-color:#d46b70;background:#fff0f0;color:#a83d4b}.feedback{min-height:28px;font-weight:700;margin:16px 0 0}.next{display:none;margin:16px auto 0;border:0;border-radius:99px;background:var(--red);color:white;padding:13px 25px;font-weight:700;font-size:15px;cursor:pointer}.small{font-size:12px;color:#7a8492;margin-top:16px;line-height:1.5}.small a{color:#28765d}.result{font-size:22px;font-family:Georgia,serif;margin:15px 0}.restart{background:var(--green)}
+@media(max-width:520px){.choices{grid-template-columns:1fr}.choice{min-height:50px}.card{padding:16px}}
+</style>
+</head>
+<body><main class="wrap">
+<div class="top"><div class="decor">❄️ ✨ 🎄 ✨ ❄️</div><span class="tag">A CHRISTMAS LISTENING GAME</span><h1>Guess the Christmas Song!</h1><p>Press play, listen to the music and choose the correct song from A, B, C or D!</p></div>
+<div class="progress"><div class="bar" id="bar"></div></div><div class="meta"><span id="count">Round 1 of 10</span><span id="score">⭐ 0 points</span></div>
+<section class="card" id="game">
+ <div class="round" id="round">🎵 ROUND 1</div><h2>Which song is it?</h2>
+ <p id="instruction">Get ready to listen!</p>
+ <div class="soundbox"><div><div class="soundicon">🎧</div><div class="soundstatus" id="soundstatus" aria-live="polite">Preparing the official audio previews…</div></div></div>
+ <button class="play" id="play" disabled>♫ Loading audio…</button>
+ <audio id="audio" preload="none"></audio>
+ <div class="choices" id="choices"></div><div class="feedback" id="feedback" aria-live="polite"></div>
+ <button class="next" id="next">Next song →</button>
+ <div class="small">Each clue is a short official Apple Music audio preview. All clues play right here in the quiz · Take turns listening and answering!</div>
+</section>
+</main>
+<script>
+// Retrieve Apple's official promotional preview URLs using the public iTunes Lookup API.
+// JSONP is used so the page also works when opened directly as a local HTML file.
+const songs=[
+ {name:'Santa Tell Me',artist:'Ariana Grande',id:'1444319982'},
+ {name:'All I Want for Christmas Is You',artist:'Mariah Carey',id:'1306397187'},
+ {name:'Last Christmas',artist:'Wham!',id:'1643194616'},
+ {name:'Mistletoe',artist:'Justin Bieber',id:'1541888015'},
+ {name:'Snowman',artist:'Sia',id:'1774037496'},
+ {name:'Underneath the Tree',artist:'Kelly Clarkson',id:'720861445'},
+ {name:"Rockin' Around the Christmas Tree",artist:'Brenda Lee',id:'1442732095'},
+ {name:'Jingle Bell Rock',artist:'Bobby Helms',id:'1768182689'},
+ {name:"It's Beginning to Look a Lot Like Christmas",artist:'Michael Bublé',id:'1778249334'},
+ {name:'Happy New Year',artist:'ABBA',id:'1599343312'}
+];
+const optionSets=[
+ ['Last Christmas','Santa Tell Me','Snowman','Mistletoe'],
+ ['All I Want for Christmas Is You','Mistletoe','Santa Tell Me','Last Christmas'],
+ ['Mistletoe','Snowman','Last Christmas','All I Want for Christmas Is You'],
+ ['Santa Tell Me','Mistletoe','Snowman','Last Christmas'],
+ ['Snowman','Last Christmas','All I Want for Christmas Is You','Santa Tell Me'],
+ ['Santa Tell Me','Underneath the Tree','Happy New Year','Snowman'],
+ ['Last Christmas',"Rockin' Around the Christmas Tree",'Mistletoe','All I Want for Christmas Is You'],
+ ['Jingle Bell Rock',"It's Beginning to Look a Lot Like Christmas",'Santa Tell Me','Snowman'],
+ ['Happy New Year','All I Want for Christmas Is You',"It's Beginning to Look a Lot Like Christmas",'Mistletoe'],
+ ['Last Christmas','Happy New Year','Underneath the Tree','Jingle Bell Rock']
+];
+let round=0,score=0,answered=false,previewMap={},isPlaying=false;
+const $=id=>document.getElementById(id);
+const audio=$('audio');
+function status(message){$('soundstatus').textContent=message;}
+function prepareAudio(){
+ const ids=songs.map(s=>s.id).join(',');
+ const script=document.createElement('script');
+ const callbackName='receiveApplePreviews';
+ const timeout=setTimeout(()=>{if(!window.applePreviewsReady){status('Audio previews could not be loaded. Please check the internet connection and refresh the page.');$('play').textContent='↻ Try again';$('play').disabled=false;$('play').onclick=()=>location.reload();}},15000);
+ window[callbackName]=data=>{
+  clearTimeout(timeout);window.applePreviewsReady=true;
+  (data.results||[]).forEach(item=>{const url=item.previewUrl||item.previewURL;if(item.trackId&&url)previewMap[String(item.trackId)]=url;});
+  songs.forEach(s=>{if(!previewMap[s.id]) console.warn('No Apple preview returned for',s.name);});
+  render();
+  if(songs.some(s=>!previewMap[s.id])) status('Some previews are unavailable in this storefront. Try refreshing the quiz.');
+  else status('All ten audio clues are ready. Press the green button to listen!');
+  script.remove();delete window[callbackName];
+ };
+ script.onerror=()=>{clearTimeout(timeout);status('Could not connect to Apple Music. Please check the internet connection and refresh.');$('play').textContent='↻ Try again';$('play').disabled=false;$('play').onclick=()=>location.reload();};
+ script.src=`https://itunes.apple.com/lookup?entity=song&id=${encodeURIComponent(ids)}&callback=${callbackName}`;
+ document.head.appendChild(script);
+}
+function setCurrentAudio(){
+ audio.pause();audio.currentTime=0;isPlaying=false;
+ const url=previewMap[songs[round].id];
+ audio.removeAttribute('src');
+ if(url){audio.src=url;audio.load();$('play').disabled=false;$('play').textContent='▶ Play audio clue';status('Ready! Press play to hear the song.');}
+ else{$('play').disabled=true;$('play').textContent='♫ Loading audio…';status('Preparing this audio clue…');}
+}
+function render(){
+ answered=false;const s=songs[round];
+ $('count').textContent=`Round ${round+1} of ${songs.length}`;$('round').textContent=`🎵 ROUND ${round+1}`;
+ $('bar').style.width=`${round/songs.length*100}%`;$('feedback').textContent='';$('feedback').style.color='';
+ $('next').style.display='none';$('instruction').textContent='Listen carefully. You can replay the audio before choosing!';
+ $('choices').innerHTML='';optionSets[round].forEach((name,i)=>{const b=document.createElement('button');b.className='choice';b.textContent=`${String.fromCharCode(65+i)}. ${name}`;b.onclick=()=>choose(b,name,s.name);$('choices').appendChild(b)});
+ $('play').onclick=playClip;
+ if(previewMap[s.id])setCurrentAudio();else{$('play').disabled=true;$('play').textContent='♫ Loading audio…';}
+}
+async function playClip(){
+ if(!audio.src)return;
+ try{
+  if(isPlaying){audio.pause();return;}
+  if(audio.ended)audio.currentTime=0;
+  await audio.play();
+ }catch(err){status('The browser blocked audio playback. Please press Play once more.');console.error(err);}
+}
+audio.addEventListener('play',()=>{isPlaying=true;$('play').textContent='Ⅱ Pause audio';status('Playing the song… listen and choose!');});
+audio.addEventListener('pause',()=>{isPlaying=false;if(!audio.ended)$('play').textContent='▶ Resume audio';});
+audio.addEventListener('ended',()=>{isPlaying=false;$('play').textContent='↻ Play again';status('Preview finished. You can listen again or choose your answer.');});
+audio.addEventListener('error',()=>{isPlaying=false;status('This preview could not be played. Check your connection and try again.');$('play').textContent='↻ Try again';});
+function choose(btn,chosen,correct){
+ if(answered)return;answered=true;audio.pause();
+ document.querySelectorAll('.choice').forEach(b=>{b.disabled=true;if(b.textContent.endsWith(correct))b.classList.add('correct')});
+ if(chosen===correct){score++;$('feedback').textContent='🎉 Correct! Great listening!';$('feedback').style.color='#28765d';}
+ else{btn.classList.add('wrong');$('feedback').textContent=`Good try! The answer is ${correct}.`;$('feedback').style.color='#a83d4b';}
+ $('score').textContent=`⭐ ${score} ${score===1?'point':'points'}`;$('next').style.display='inline-block';$('next').textContent=round===songs.length-1?'See my result →':'Next song →';
+}
+$('next').onclick=()=>{round++;if(round<songs.length){render();return;}$('bar').style.width='100%';$('count').textContent='Finished!';$('game').innerHTML=`<div class="round">🎄 CHRISTMAS MUSIC MASTER</div><h2>You've finished the quiz!</h2><div class="result">You got ${score} out of ${songs.length} points ⭐</div><p>${score===songs.length?'Amazing! You are a Christmas music expert!':score>=6?'Well done! You know your Christmas songs!':'Great try! Listen to more Christmas music and play again!'}</p><button class="play restart" onclick="location.reload()">↻ Play again</button><div class="small">Merry Christmas and happy listening! ❄️</div>`;};
+render();prepareAudio();
+</script>
+</body></html>
